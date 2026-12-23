@@ -1,7 +1,7 @@
 # PNM Data Internship Application
 
 This repository contains examples of codes that I have written to analyze data. Whenever any error appeared when writing the code and no fix was found online, I used ChatGPT as problem solver.
-This repository contains also examples of codes I have modified from available GitHub codes. Whenever this is the case, I am adding the source of the code.
+This repository contains also examples of codes I have modified from available GitHub codes. Whenever this is the case, I am adding the source and author(s) of the code.
 
 EchinoCoral Data management for the 2025 Biology of Coral Reefs / Princeton
 
