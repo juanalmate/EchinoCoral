@@ -1,4 +1,4 @@
-#Abro librerias
+#Abro librerías
 library(readxl)
 library(ggplot2)
 library(dplyr)
@@ -7,25 +7,32 @@ library(rstatix)
 library(car)
 library(dunn.test)
 
-#Descargo data
+#Descargo los datos
 
 datos <- read_xlsx("C:/Users/juanm/Desktop/EchinoCoral.xlsx")
 #View(datos)
-#Filtro especies no deseadas de equinodermos por su baja 
-#baja densidad poblacional
+
+#Filtro especies no deseadas de equinodermos por su baja baja densidad poblacional
 
 fdatos <- datos %>%
   select(transect_numer:sponge_brittle) 
 
-#Agrupo los datos para no seudorrepilcar
+#Agrupo los datos para no seudorrepilcar bajo recomendación de la profesora
 
 afdatos <- fdatos %>%
   group_by(site, transect_numer, quadrat_number)
 
 #View(afdatos)
+
+#Deseo determinar si hay diferencias significativas en las abundancias de 2 especies de equinodermos
+# Utilizo el tipo de Coral: Duro o Suave
+# Utilizo la salud del Coral: Vivo o Muerto
+#Utilizo una combinación de Tipo de coral y Salud de Coral
 #Reviso si se cumplen los supuestos de ANOVA
 
-#Normalidad 
+#Verificación de supuestos de normalidad estadística 
+#Utilizo la prueba de Shapiro.Wilk
+
 #Por tipo de coral para erizos
 shapiro.test(afdatos$reef_urchin[afdatos$coral_type == "hard"])
 shapiro.test(afdatos$reef_urchin[afdatos$coral_type == "soft"])
@@ -42,7 +49,8 @@ shapiro.test(afdatos$sponge_brittle[afdatos$coral_type == "soft"])
 shapiro.test(afdatos$reef_urchin[afdatos$live_or_dead == "live"])
 shapiro.test(afdatos$reef_urchin[afdatos$live_or_dead == "dead"])
 
-#Homogeneidad de varianzas
+#Verificación de supuestos de Homogeneidad de varianzas
+#Utilizo la prueba de Levene
 
 #Por tipo de coral para erizos
 leveneTest(reef_urchin ~ coral_type, data = afdatos)
@@ -56,8 +64,8 @@ leveneTest(sponge_brittle ~ coral_type, data = afdatos)
 #Por salud de coral para estrellas
 leveneTest(sponge_brittle ~ live_or_dead, data = afdatos)
 
-
-#Welch ANOVA
+#Tras descartar la posibilidad de un ANOVA procedo a
+#Welch ANOVA para los erizos
 
 #Por tipo de coral para erizos
 oneway.test(reef_urchin ~ coral_type, data = afdatos, var.equal = FALSE)
@@ -65,7 +73,7 @@ oneway.test(reef_urchin ~ coral_type, data = afdatos, var.equal = FALSE)
 #Por salud de coral para erizos
 oneway.test(reef_urchin ~ live_or_dead, data = afdatos, var.equal = FALSE)
 
-
+#Utilizo la prueba post-hoc para determinar donde están las diferencias
 #Games-Howell
 
 #Por tipo de coral para erizos
@@ -74,10 +82,11 @@ games_howell_test(as.data.frame(afdatos), reef_urchin ~ coral_type)
 #Por salud de coral para erizos
 #games_howell_test(as.data.frame(afdatos), reef_urchin ~ live_or_dead)
 
+
+
+#Estos otros datos los evalué utilizando la prueba de Kruskal Wallis
 #Por salud de coral para erizos
 kruskal.test(reef_urchin ~ live_or_dead, data = afdatos)
-
-#Kruskal-Wallis
 
 #Por tipo de coral para estrellas
 kruskal.test(sponge_brittle ~ coral_type, data = afdatos)
@@ -86,21 +95,15 @@ kruskal.test(sponge_brittle ~ coral_type, data = afdatos)
 kruskal.test(sponge_brittle ~ live_or_dead, data = afdatos)
 
 
-#Dunn test
-
-#Por tipo de coral para estrellas
-dunn.test(afdatos$sponge_brittle, afdatos$coral_type, method = "bonferroni")
-
-#Por salud de coral para estrellas
-dunn.test(afdatos$sponge_brittle, afdatos$live_or_dead, method = "bonferroni")
-
 #Comparación de tipo coral x salud del coral
 mixdatos <- afdatos %>%
   mutate(tipo.salud = interaction(coral_type, live_or_dead, sep = "."))
 
 #En erizos
 kruskal.test(reef_urchin ~ tipo.salud, data = as.data.frame(mixdatos))
-#Identificar donde hay diferencias significativas
+#Identifico qu hay diferencias significativas
+
+#Identificar donde hay diferencias significativas. Utilizo la prueba de Dunn.
 dunn_test(as.data.frame(mixdatos),
           reef_urchin ~ tipo.salud,
           p.adjust.method = "bonferroni")
@@ -108,11 +111,15 @@ dunn_test(as.data.frame(mixdatos),
 #En estrellas
 kruskal.test(sponge_brittle ~ tipo.salud, data = as.data.frame(mixdatos))
 #No hay diferencias
+
+#No obstante, igual escribo el código de la prueba de Dunn como su hubiesen diferencias
 dunn_test(as.data.frame(mixdatos),
           sponge_brittle ~ tipo.salud,
           p.adjust.method = "bonferroni")
 
 #Para asegurar que los boxplots salgan en el orden que deseo
+#De no hacer este paso, los boxplots no son uniformes
+
 afdatos$live_or_dead <- factor(
   afdatos$live_or_dead,
   levels = c("live", "dead")
@@ -162,7 +169,9 @@ estrella.salud <- ggplot(afdatos, aes(x = live_or_dead, y = sponge_brittle, fill
   labs (x = "Coral Health", y = "Sponge Brittle Abundance" )+
   theme_minimal()
 
-#
+##Para asegurar que los boxplots salgan en el orden que deseo
+#De no hacer este paso, los boxplots no son uniformes
+
 mixdatos$tipo.salud <- factor(
   mixdatos$tipo.salud,
   levels = c("hard.live", "hard.dead", "soft.live", "soft.dead")
@@ -197,6 +206,8 @@ estrella.mixto <- ggplot(mixdatos, aes(x = tipo.salud, y = sponge_brittle, fill=
   labs (x = "Coral Type and Health", y = "Sponge Brittle Abundance" )+
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+#Adjunto el código para descargar las imágenes
 
 # ggsave(
 #   filename = "erizo_tipo.png",
