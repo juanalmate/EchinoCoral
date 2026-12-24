@@ -10,4 +10,6 @@ Echinocoral.xlsx Data was collected by Juan Maté, Leila Granier, Sam Miller, Pa
 
 EchinoCorals.R Data was processed in R by Juan Maté
 
+I also added 2026-12-23 F. strobilifera sdm.R where I try to model the species distribution model of Flemingia strobilifera (Fabaceae). Credit to source material is added as comments. Comments also explain the background of my decisions. 
+
 
